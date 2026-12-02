@@ -4,10 +4,9 @@ import org.apache.poi.openxml4j.opc.OPCPackage;
 import org.apache.poi.ss.usermodel.BuiltinFormats;
 import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.xssf.eventusermodel.XSSFReader;
-import org.apache.poi.xssf.model.SharedStringsTable;
+import org.apache.poi.xssf.model.SharedStrings;
 import org.apache.poi.xssf.model.StylesTable;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
-import org.apache.poi.xssf.usermodel.XSSFRichTextString;
 import org.xml.sax.*;
 import org.xml.sax.helpers.DefaultHandler;
 import org.xml.sax.helpers.XMLReaderFactory;
@@ -31,7 +30,7 @@ public class SaxReadTest {
         OPCPackage pkg = OPCPackage.open(filename);
         XSSFReader r = new XSSFReader(pkg);
         stylesTable = r.getStylesTable();
-        SharedStringsTable sst = r.getSharedStringsTable();
+        SharedStrings sst = r.getSharedStringsTable();
 
         XMLReader parser = fetchSheetParser(sst);
 
@@ -53,7 +52,7 @@ public class SaxReadTest {
         OPCPackage pkg = OPCPackage.open(filename);
         XSSFReader r = new XSSFReader(pkg);
         stylesTable = r.getStylesTable();
-        SharedStringsTable sst = r.getSharedStringsTable();
+        SharedStrings sst = r.getSharedStringsTable();
 
         XMLReader parser = fetchSheetParser(sst);
 
@@ -75,7 +74,7 @@ public class SaxReadTest {
      * @return
      * @throws SAXException
      */
-    public XMLReader fetchSheetParser(SharedStringsTable sst) throws SAXException {
+    public XMLReader fetchSheetParser(SharedStrings sst) throws SAXException {
         XMLReader parser =
                 XMLReaderFactory.createXMLReader(
                         "org.apache.xerces.parsers.SAXParser"
@@ -91,7 +90,7 @@ public class SaxReadTest {
      */
     private static class SheetHandler extends DefaultHandler {
 
-        private SharedStringsTable sst;
+        private SharedStrings sst;
         private String lastContents;
         private boolean nextIsString;
 
@@ -114,7 +113,7 @@ public class SaxReadTest {
             BOOL, ERROR, FORMULA, INLINESTR, SSTINDEX, NUMBER, DATE, NULL
         }
 
-        private SheetHandler(SharedStringsTable sst) {
+        private SheetHandler(SharedStrings sst) {
             this.sst = sst;
         }
 
@@ -199,7 +198,7 @@ public class SaxReadTest {
             // Do now, as characters() may be called more than once
             if (nextIsString) {
                 int idx = Integer.parseInt(lastContents);
-                lastContents = new XSSFRichTextString(sst.getEntryAt(idx)).toString();
+                lastContents = sst.getItemAt(idx).getString();
                 nextIsString = false;
             }
 
@@ -281,9 +280,7 @@ public class SaxReadTest {
                     thisStr = '"' + value.toString() + '"';
                     break;
                 case INLINESTR:
-                    XSSFRichTextString rtsi = new XSSFRichTextString(value.toString());
-                    thisStr = rtsi.toString();
-                    rtsi = null;
+                    thisStr = value;
                     break;
                 case SSTINDEX:
                     String sstIndex = value.toString();
